@@ -1,0 +1,231 @@
+/* ==========================================================================
+   FundusMentor 全局样式
+   风格：桌面工具软件 —— 灰底、方角、1px 实线、小字号、信息以表格/属性行组织。
+   刻意不使用：渐变、投影、大圆角、胶囊标签、彩色底块、装饰性大图标。
+   ========================================================================== */
+:root {
+  /* 窗体外壳与面板 */
+  --c-shell: #e6e8eb;
+  --c-surface: #ffffff;
+  --c-head: #eef0f2;
+  --c-head-2: #f7f8f9;
+
+  /* 线条：主分隔线与浅分隔线，全站只用这两种 */
+  --c-line: #c4cad1;
+  --c-line-soft: #dfe3e7;
+
+  /* 文字层级 */
+  --c-ink: #1a1d21;
+  --c-text: #333a42;
+  --c-sub: #6a7480;
+  --c-faint: #9aa3ad;
+
+  /* 唯一强调色：深钢蓝，仅用于主按钮、选中行、焦点 */
+  --c-accent: #1c568f;
+  --c-accent-d: #16456f;
+  --c-accent-w: #e6eef7;
+
+  /* 状态色 */
+  --c-danger: #a93226;
+  --c-ok: #2f7d4f;
+
+  /* 分级色：0 级正常 → 4 级增殖期，取低饱和的印刷色 */
+  --g0: #2f7d4f;
+  --g1: #5c8524;
+  --g2: #9a7212;
+  --g3: #b45a16;
+  --g4: #a93226;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', 'PingFang SC',
+    sans-serif;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--c-text);
+  background: var(--c-shell);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 面板：全站唯一容器样式，替代原来的圆角卡片 ---------- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: 2px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  height: 27px;
+  padding: 0 9px;
+  background: var(--c-head);
+  border-bottom: 1px solid var(--c-line);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--c-ink);
+}
+
+.panel-meta {
+  font-size: 11px;
+  color: var(--c-sub);
+  white-space: nowrap;
+}
+
+.panel-body {
+  padding: 9px;
+}
+
+/* ---------- 属性行：标签左、值右，替代原来的大字结论卡 ---------- */
+.props {
+  border-top: 1px solid var(--c-line-soft);
+}
+
+.prop {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--c-line-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.prop-k {
+  flex: none;
+  width: 58px;
+  color: var(--c-faint);
+}
+
+.prop-v {
+  flex: 1;
+  min-width: 0;
+  color: var(--c-text);
+  word-break: break-all;
+}
+
+/* ---------- 按钮：方角、1px 边、无投影 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid var(--c-line);
+  border-radius: 2px;
+  background: linear-gradient(#ffffff, #f2f4f6);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: #a8b2bd;
+  background: linear-gradient(#ffffff, #e9edf1);
+}
+
+.btn:active:not(:disabled) {
+  background: #e2e7ec;
+}
+
+.btn:disabled {
+  color: var(--c-faint);
+  background: #f2f3f5;
+  border-color: var(--c-line-soft);
+  cursor: default;
+}
+
+.btn-primary {
+  border-color: #16456f;
+  background: linear-gradient(#22629e, #1a5085);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(#276da8, #1c568f);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: #16456f;
+}
+
+.btn-primary:disabled {
+  border-color: #b8c3ce;
+  background: #cdd5dd;
+  color: #f2f4f6;
+}
+
+/* ---------- 表格（会话记录） ---------- */
+.tbl {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tbl-head,
+.tbl-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--c-line-soft);
+}
+
+.tbl-head {
+  height: 22px;
+  background: var(--c-head-2);
+  border-bottom-color: var(--c-line);
+  font-size: 11px;
+  color: var(--c-faint);
+}
+
+.tbl-row {
+  height: 27px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.tbl-row:hover {
+  background: #f3f6fa;
+}
+
+.tbl-row.active {
+  background: var(--c-accent-w);
+  box-shadow: inset 2px 0 0 var(--c-accent);
+}
+
+/* 数字列右对齐并等宽，避免跳动 */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  color: var(--c-sub);
+  font-variant-numeric: tabular-nums;
+}

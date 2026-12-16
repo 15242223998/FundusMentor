@@ -1,0 +1,35 @@
+# ---- Go ----
+backend-go/backend-go.exe
+backend-go/*.exe
+backend-go/bin/
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ---- Node ----
+web-vue/node_modules/
+web-vue/dist/
+npm-debug.log*
+yarn-error.log*
+
+# ---- 运行期产物（不纳入版本管理）----
+storage/upload/*
+storage/heatmap/*
+!storage/upload/.gitkeep
+!storage/heatmap/.gitkeep
+
+# ---- 模型权重（本次先不纳入版本管理，后续用 Git LFS / Release 单独上传）----
+*.pth
+
+# ---- IDE ----
+.idea/
+.vscode/
+.DS_Store
+
+# 桌面版构建产物
+dist-desktop/
+backend-go/dist/
+desktop/node_modules/

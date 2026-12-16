@@ -1,0 +1,52 @@
+{
+  "name": "fundusmentor-desktop",
+  "productName": "FundusMentor",
+  "version": "1.0.0",
+  "description": "FundusMentor 糖尿病视网膜病变眼底影像智能分级辅助系统（桌面版）",
+  "main": "main.js",
+  "author": "FundusMentor",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.fundusmentor.app",
+    "productName": "FundusMentor",
+    "directories": {
+      "output": "../FundusMentor-桌面版",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "package.json"
+    ],
+    "asar": false,
+    "extraResources": [
+      {
+        "from": "../backend-go/dist",
+        "to": "backend-go"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "FundusMentor-${version}.exe"
+    },
+    "compression": "store"
+  }
+}

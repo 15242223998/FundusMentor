@@ -1,0 +1,12 @@
+# FundusMentor 本地推理脚本依赖
+#
+# 运行环境统一为 Python 3.10：
+#   "C:\Users\Administrator\AppData\Local\Programs\Python\Python310\python.exe" -m pip install -r requirements.txt
+# 若默认源太慢，追加国内镜像：
+#   -i https://mirrors.aliyun.com/pypi/simple
+#
+# 说明：infer.py 的网络结构、预处理、Grad-CAM 均为手写实现，
+#       不依赖 timm / torchvision，故此处不列入 torchvision。
+torch>=2.0.0
+numpy>=1.24.0
+opencv-python-headless>=4.8.0
