@@ -158,14 +158,14 @@ function createWindow(port) {
     minWidth: 1080,
     minHeight: 720,
     title: APP_TITLE,
-    backgroundColor: '#e6e8eb',
+    backgroundColor: '#f2f1ee',
     show: false,
     autoHideMenuBar: true,
     // 无边框窗口 + 系统绘制的最小化/最大化/关闭按钮：
-    // 页面顶部 30px 的标题条即窗口标题栏，避免和系统标题栏叠成两条。
+    // 页面顶部即窗口标题条，避免和系统标题栏叠成两条。
     frame: false,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#eef0f2', symbolColor: '#3a424b', height: 30 },
+    titleBarOverlay: { color: '#ffffff', symbolColor: '#1f2421', height: 46 },
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

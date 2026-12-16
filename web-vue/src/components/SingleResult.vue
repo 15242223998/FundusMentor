@@ -1,113 +1,153 @@
 <template>
-  <div class="panel result">
-    <div class="panel-head">
-      <h2 class="panel-title">分析结果</h2>
-      <span class="panel-meta tnum">{{ headMeta }}</span>
+  <div class="card result-card">
+    <div class="card-head">
+      <h2 class="card-title">分析结果</h2>
+      <span class="card-meta tnum">{{ headMeta }}</span>
     </div>
 
-    <div class="body">
-      <!-- 空闲：空的影像视窗，不摆插画和引导卡片 -->
-      <div v-if="isIdle" class="viewport">
-        <p class="vp-empty">尚未载入影像</p>
-        <p class="vp-hint">
-          在左侧选择一张彩色眼底照相原图，点击「开始分析」，将仅进行「{{ module.name }}」对应的模型分析。
+    <div class="result-body">
+      <!-- 空闲 -->
+      <div v-if="isIdle" class="empty-state">
+        <span class="empty-icon">
+          <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <rect x="4.5" y="6.5" width="23" height="19" rx="5" fill="none" stroke="currentColor" stroke-width="1.7" />
+            <circle cx="16" cy="16" r="5.2" fill="none" stroke="currentColor" stroke-width="1.7" />
+            <circle cx="16" cy="16" r="1.4" fill="currentColor" />
+            <path d="M9 23.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".45" />
+          </svg>
+        </span>
+        <h3 class="empty-title">尚未载入影像</h3>
+        <p class="empty-text">
+          在左侧选择一张彩色眼底照相原图并点击「开始分析」，系统将运行「{{ module.name }}」对应的分析流程并输出结论。
         </p>
       </div>
 
       <!-- 分析中 -->
-      <div v-else-if="isLoading" class="viewport">
-        <p class="vp-empty">正在分析影像…</p>
-        <p class="vp-hint tnum">已等待 {{ elapsed }} 秒（模型加载与推理需要数秒）</p>
-        <div class="track indeterminate"><span /></div>
+      <div v-else-if="isLoading" class="empty-state">
+        <span class="empty-icon loading"><span class="spinner big" /></span>
+        <h3 class="empty-title">正在分析影像…</h3>
+        <p class="empty-text tnum">已等待 {{ elapsed }} 秒，模型加载与推理通常需要数秒</p>
+        <div class="bar-indeterminate"><span /></div>
       </div>
 
       <!-- 失败 -->
-      <div v-else-if="error" class="fail">
-        <p class="fail-line">分析失败</p>
-        <p class="fail-body">{{ error }}</p>
+      <div v-else-if="error" class="alert alert-danger">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M10 6.4v4.3M10 13.5v.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+        <div>
+          <b>分析失败</b>
+          <p>{{ error }}</p>
+        </div>
       </div>
 
       <template v-else-if="isSuccess">
-        <!-- 结论：报告条目式 -->
-        <section class="sec">
-          <div class="verdict" :class="'tone-' + verdict.tone">
-            <span class="vbar" />
-            <span class="vnum tnum" :class="{ word: result.kind === 'binary' }">
-              {{ result.kind === 'grade' ? result.grade : verdict.short }}
-            </span>
-            <span class="vtext">
-              <span class="vtitle">{{ verdict.title }}</span>
-              <span class="vadvice">{{ verdict.advice }}</span>
-            </span>
-            <span class="vconf">
-              <span class="vconf-num tnum">{{ (verdict.confidence * 100).toFixed(1) }}%</span>
-              <span class="vconf-k">置信度</span>
-            </span>
+        <!-- 结论 -->
+        <div class="verdict" :class="'tone-' + verdict.tone">
+          <div class="v-badge" :class="{ word: !verdict.badgeUnit }">
+            {{ verdict.badge }}
+            <small v-if="verdict.badgeUnit">{{ verdict.badgeUnit }}</small>
           </div>
-
-          <div class="props">
-            <div class="prop">
-              <span class="prop-k">影像文件</span>
-              <span class="prop-v">{{ task.fileName }}</span>
-            </div>
-            <div class="prop">
-              <span class="prop-k">检查模块</span>
-              <span class="prop-v">{{ module.name }} · {{ module.abbr }}</span>
-            </div>
-            <div class="prop">
-              <span class="prop-k">模型状态</span>
-              <span class="prop-v" :class="{ 'v-demo': module.status !== 'ready' }">{{ modelStateText }}</span>
-            </div>
-            <div class="prop">
-              <span class="prop-k">分析耗时</span>
-              <span class="prop-v tnum">{{ task.costMs }} ms</span>
-            </div>
-            <div class="prop">
-              <span class="prop-k">分析时间</span>
-              <span class="prop-v tnum">{{ clockOf(task.createdAt) }}</span>
+          <div class="v-main">
+            <span class="v-kicker">{{ verdict.kicker }}</span>
+            <h3 class="v-title">{{ verdict.title }}</h3>
+            <p class="v-advice">{{ verdict.advice }}</p>
+          </div>
+          <div class="v-ring" :style="ringStyle" :title="`置信度 ${pctText}%`">
+            <div class="v-ring-in">
+              <b class="tnum">{{ pctText }}%</b>
+              <span>置信度</span>
             </div>
           </div>
-        </section>
+        </div>
 
-        <!-- 概率分布 -->
-        <section class="sec">
-          <p class="sec-title">{{ result.kind === 'grade' ? '各级别概率' : '分类概率' }}</p>
-          <div class="probs">
-            <div
-              v-for="(p, i) in probList"
-              :key="i"
-              class="prob-row"
-              :class="['tone-' + probTone(i), { top: i === topIndex }]"
-            >
-              <span class="prob-name">{{ probName(i) }}</span>
-              <span class="prob-bar"><i :style="{ width: (p * 100).toFixed(1) + '%' }" /></span>
-              <span class="prob-num tnum">{{ (p * 100).toFixed(1) }}</span>
+        <!-- 检查信息 -->
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span>影像文件</span>
+            <b :title="task.fileName">{{ task.fileName }}</b>
+          </div>
+          <div class="meta-item">
+            <span>检查模块</span>
+            <b>{{ module.name }} · {{ module.abbr }}</b>
+          </div>
+          <div class="meta-item">
+            <span>模型状态</span>
+            <b class="demo">{{ modelStateText }}</b>
+          </div>
+          <div class="meta-item">
+            <span>分析耗时</span>
+            <b class="tnum">{{ task.costMs }} ms</b>
+          </div>
+          <div class="meta-item">
+            <span>分析时间</span>
+            <b class="tnum">{{ clockOf(task.createdAt) }}</b>
+          </div>
+        </div>
+
+        <!-- 模型输出：各子模型结果按 outputs 通用渲染，不假定模型类型与数量 -->
+        <section class="rsec">
+          <div class="rsec-head">
+            <h3 class="rsec-title">模型输出</h3>
+            <span class="rsec-note">{{ result.outputs.length }} 个子模型参与本次结论</span>
+          </div>
+          <div class="out-list">
+            <div v-for="o in result.outputs" :key="o.key" class="out-block">
+              <div class="out-head">
+                <b>{{ o.title }}</b>
+                <span>{{ o.note }}</span>
+              </div>
+              <div class="probs">
+                <div
+                  v-for="(it, i) in o.items"
+                  :key="i"
+                  class="prob-row"
+                  :class="['tone-' + (it.tone || 'g0'), { top: i === topIndex(o) }]"
+                >
+                  <div class="prob-label">
+                    <span>{{ it.label }}</span>
+                    <em v-if="i === topIndex(o)">最可能</em>
+                  </div>
+                  <div class="prob-track"><i :style="{ width: (it.value * 100).toFixed(1) + '%' }" /></div>
+                  <span class="prob-num tnum">{{ (it.value * 100).toFixed(1) }}%</span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
         <!-- 影像对照 -->
-        <section class="sec">
-          <p class="sec-title">影像对照</p>
-          <div class="images">
-            <figure>
-              <div class="shot">
+        <section class="rsec">
+          <div class="rsec-head">
+            <h3 class="rsec-title">影像对照</h3>
+            <span class="rsec-note">原始影像与模型关注区域</span>
+          </div>
+          <div class="shot-grid">
+            <figure class="shot-card">
+              <div class="shot-box">
+                <span class="shot-tag">原始影像</span>
                 <img :src="task.originalUrl" alt="原始眼底影像" />
               </div>
-              <figcaption>图 1　原始影像</figcaption>
+              <figcaption class="shot-cap">图 1 · 彩色眼底照相</figcaption>
             </figure>
-            <figure v-if="task.heatmapUrl">
-              <div class="shot">
+            <figure v-if="task.heatmapUrl" class="shot-card">
+              <div class="shot-box">
+                <span class="shot-tag">Grad-CAM</span>
                 <img :src="task.heatmapUrl" alt="模型关注区域热力图" />
               </div>
-              <figcaption>图 2　Grad-CAM 热力图（模型关注区域）</figcaption>
+              <figcaption class="shot-cap">图 2 · 模型关注区域热力图</figcaption>
             </figure>
           </div>
         </section>
 
-        <p class="disclaimer">
-          本结果由模型自动分析生成，仅反映当前影像中与「{{ module.name }}」相关的可疑征象，不能替代眼科医师的临床诊断。
-        </p>
+        <div class="disclaimer">
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10 9v4.6M10 6.5v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <p>本结果由模型自动分析生成，仅反映当前影像中与「{{ module.name }}」相关的可疑征象，不能替代眼科医师的临床诊断。</p>
+        </div>
       </template>
     </div>
   </div>
@@ -132,20 +172,21 @@ const isIdle = computed(() => !isSuccess.value && !isLoading.value && !props.err
 const result = computed(() => (isSuccess.value ? props.task.result : null))
 const verdict = computed(() => (result.value ? result.value.verdict : null))
 
-const probList = computed(() => {
-  const r = result.value
-  if (!r) return props.module.kind === 'grade' ? [0, 0, 0, 0, 0] : [0, 0]
-  // 分级： [p0..p4]；二分类： [{label, value}] → 只取数值供条宽与排序使用
-  return r.kind === 'binary' ? r.probs.map((x) => x.value) : r.probs
-})
-
-const topIndex = computed(() => {
-  const list = probList.value
+/** 单个子模型输出中概率最高的一项（用于高亮与“最可能”标签） */
+function topIndex(output) {
+  const items = (output && output.items) || []
   let idx = 0
-  for (let i = 1; i < list.length; i++) {
-    if (list[i] > list[idx]) idx = i
+  for (let i = 1; i < items.length; i++) {
+    if (items[i].value > items[idx].value) idx = i
   }
   return idx
+}
+
+const pctText = computed(() => (verdict.value ? (verdict.value.confidence * 100).toFixed(1) : '0.0'))
+
+const ringStyle = computed(() => {
+  const c = verdict.value ? Math.max(0, Math.min(1, verdict.value.confidence)) : 0
+  return { '--pct': (c * 100).toFixed(1) + '%' }
 })
 
 const modelStateText = computed(() =>
@@ -154,9 +195,7 @@ const modelStateText = computed(() =>
 
 const headMeta = computed(() => {
   if (!isSuccess.value) return isLoading.value ? '状态：分析中' : '状态：待分析'
-  const r = result.value
-  const brief = r.kind === 'grade' ? `DR ${r.grade} 级` : r.positive ? '可疑' : '阴性'
-  return `${brief} · ${props.task.costMs} ms`
+  return `${verdict.value.chip} · ${props.task.costMs} ms`
 })
 
 // 推理期间显示已用时，避免用户误认为卡死
@@ -179,23 +218,6 @@ watch(
 
 onBeforeUnmount(() => clearInterval(timer))
 
-function probName(i) {
-  const r = result.value
-  if (r && r.kind === 'binary') {
-    return r.probs[i] ? r.probs[i].label : ''
-  }
-  const labels = props.module.gradeShort || []
-  return labels[i] || `类别 ${i}`
-}
-
-// 概率条高亮色：分级按 0~4 级配色；二分类阴性取 g0、阳性取结论色
-function probTone(i) {
-  const r = result.value
-  if (!r) return 'g0'
-  if (r.kind === 'grade') return `g${i}`
-  return i === 1 ? r.verdict.tone : 'g0'
-}
-
 function clockOf(iso) {
   if (!iso) return '—'
   const d = new Date(iso)
@@ -205,74 +227,230 @@ function clockOf(iso) {
 </script>
 
 <style scoped>
-.result {
+/* ---------- 结论卡 ---------- */
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: 4px;
+  border: 1px solid var(--tone-border);
+  background: var(--tone-soft);
+}
+
+.v-badge {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--tone-grad);
+  color: #fff;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.v-badge small {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.92;
+}
+
+.v-badge.word {
+  width: 76px;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+}
+
+.v-main {
   flex: 1;
-  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+.v-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--tone-strong);
 }
 
-.v-demo {
-  color: var(--c-sub);
+.v-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
 }
 
-/* ---------- 概率 ---------- */
+.v-advice {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--sub);
+}
+
+/* ---------- 置信度读数 ---------- */
+.v-ring {
+  flex: none;
+  width: 86px;
+  padding: 7px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--tone-border);
+  border-radius: 3px;
+  background: #fff;
+}
+
+.v-ring::before {
+  content: none;
+}
+
+.v-ring-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.v-ring-in b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.v-ring-in span {
+  font-size: 10px;
+  color: var(--faint);
+}
+
+/* ---------- 模型输出 ---------- */
+.out-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.out-block {
+  padding: 9px 11px 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+
+.out-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 6px;
+}
+
+.out-head b {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.out-head span {
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
 .probs {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  max-width: 660px;
+  max-width: 680px;
 }
 
 .prob-row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 44px;
+  grid-template-columns: 168px minmax(0, 1fr) 54px;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-size: 11.5px;
 }
 
-.prob-name {
-  color: var(--c-sub);
+.prob-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--sub);
   white-space: nowrap;
 }
 
-.prob-bar {
-  height: 7px;
-  background: #e6eaee;
+.prob-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prob-label em {
+  flex: none;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--tone-soft);
+  color: var(--tone-strong);
+}
+
+.prob-track {
+  height: 6px;
   border-radius: 1px;
+  background: #eceae5;
   overflow: hidden;
 }
 
-.prob-bar i {
+.prob-track i {
   display: block;
   height: 100%;
-  background: #b3bfcb;
-  transition: width 0.3s linear;
+  border-radius: inherit;
+  background: var(--tone);
+  opacity: 0.32;
+  transition: width 0.35s ease;
 }
 
 .prob-num {
   text-align: right;
-  color: var(--c-faint);
+  color: var(--faint);
 }
 
-.prob-row.top .prob-name {
-  color: var(--c-ink);
+.prob-row.top .prob-label {
+  color: var(--ink);
   font-weight: 700;
 }
 
 .prob-row.top .prob-num {
-  color: var(--c-ink);
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 800;
 }
 
-.prob-row.top.tone-g0 .prob-bar i { background: var(--g0); }
-.prob-row.top.tone-g1 .prob-bar i { background: var(--g1); }
-.prob-row.top.tone-g2 .prob-bar i { background: var(--g2); }
-.prob-row.top.tone-g3 .prob-bar i { background: var(--g3); }
-.prob-row.top.tone-g4 .prob-bar i { background: var(--g4); }
+.prob-row.top .prob-track i {
+  opacity: 1;
+  background: var(--tone-grad);
+}
+
+@media (max-width: 1100px) {
+  .verdict {
+    flex-wrap: wrap;
+  }
+
+  .v-ring {
+    margin-left: auto;
+  }
+
+  .prob-row {
+    grid-template-columns: 140px minmax(0, 1fr) 50px;
+  }
+}
 </style>

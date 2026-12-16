@@ -10,6 +10,8 @@
  * 模块进度用 status 表示：
  *   ready   —— 模型已接入，可真实推理
  *   pending —— 待定占位，名称/病症/模型确定后在此替换
+ * 注意：模块不定义「二分类 / 五分级」之类的算法类型，一个检查背后可能是
+ * 多个模型串联或并联的复合流程，具体子模型输出由结果数据中的 outputs 描述。
  *
  * 后续替换占位模块只需改本文件（id、abbr、name、category、结果文案），
  * 首页、模块页、全部检查步骤均自动跟随，不要随意为占位模块编造病症名。
@@ -25,8 +27,8 @@ const READY_MODULES = [
     name: '糖尿病检查',
     en: 'Diabetic Retinopathy',
     category: '视网膜血管',
-    kind: 'grade',
-    kindText: '5 级严重程度分级',
+    kind: 'check',
+    kindText: '专项分析',
     status: 'ready',
     gradeLabels: [
       '无明显糖尿病视网膜病变',
@@ -51,8 +53,8 @@ const READY_MODULES = [
     name: '青光眼检查',
     en: 'Glaucoma',
     category: '视神经',
-    kind: 'binary',
-    kindText: '二分类筛查',
+    kind: 'check',
+    kindText: '专项分析',
     status: 'ready',
     negativeLabel: '未见青光眼性改变',
     suspectLabel: '疑似青光眼',

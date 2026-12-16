@@ -99,18 +99,55 @@ function makeHeatmap(srcUrl, seed) {
 }
 
 // ---------- 演示结果生成 ----------
+//
+// 结果结构与具体模型类型无关，统一为：
+//   verdict —— 面向患者的最终结论（徽章、标题、建议、置信度、是否可疑）
+//   outputs —— 参与结论的子模型输出列表（数量与名称随模块而定）
+// 模块内部无论是单模型、二分类+分级复合，还是多个模型投票，都只需往
+// outputs 里追加条目，界面按通用结构渲染，不再把模块写死成某种分类类型。
 
-// 二分类模块的演示阳性概率区间（仅界面演示用，接入真实模型后删除）
-const BINARY_PROFILE = {
-  glaucoma: [0.56, 0.88]
+function makeVerdict(o) {
+  return {
+    tone: o.tone || 'g0',
+    badge: String(o.badge ?? ''),
+    badgeUnit: o.badgeUnit || '',
+    kicker: o.kicker || '检查结论',
+    title: o.title || '',
+    advice: o.advice || '',
+    confidence: o.confidence,
+    positive: Boolean(o.positive),
+    levelText: o.levelText || '',
+    chip: o.chip || '',
+    summary: o.summary || o.title || ''
+  }
 }
 
-function buildGradeResult(mod, fileName) {
+/** 糖尿病检查：演示级联流程（筛查模型 + 分级模型） */
+function buildDiabetesResult(mod, fileName) {
   const key = `${mod.id}|${fileName}`
-  const grade = [2, 2, 3, 1][hashStr(key) % 4]
-  const top = 0.74 + rnd(`${key}|top`) * 0.2
 
-  // 其余级别按权重分掉剩下的概率
+  // 级联一：0 与 1~4 的二分类筛查（这里用演示概率模拟）
+  const gateP = 0.04 + rnd(`${key}|gate`) * 0.92
+  const gateNeg = gateP < 0.5
+  const gateOutput = {
+    key: 'gate',
+    title: '筛查模型',
+    note: '0 与 1~4 区分',
+    items: [
+      { label: '无病变（0 级）', value: 1 - gateP, tone: 'g0' },
+      { label: '疑有病变（1~4 级）', value: gateP, tone: 'g3' }
+    ]
+  }
+
+  // 级联二：0~4 级严重程度分级
+  let grade
+  if (gateNeg) {
+    grade = 0
+  } else {
+    const pool = [1, 2, 3]
+    grade = pool[hashStr(`${key}|grade`) % pool.length]
+  }
+  const top = grade === 0 ? 0.82 + rnd(`${key}|top0`) * 0.14 : 0.68 + rnd(`${key}|top`) * 0.24
   const weights = []
   let sum = 0
   for (let i = 0; i < 5; i++) {
@@ -123,33 +160,52 @@ function buildGradeResult(mod, fileName) {
     sum += w
   }
   const probs = weights.map((w, i) => (i === grade ? top : (w / sum) * (1 - top)))
+  const gradingOutput = {
+    key: 'grading',
+    title: '分级模型',
+    note: '0 ~ 4 级严重程度',
+    items: mod.gradeShort.map((label, i) => ({ label, value: probs[i], tone: `g${i}` }))
+  }
+
+  // 综合结论：筛查判定无病变时直接落 0 级，否则以分级模型结果为准
+  const finalGrade = grade
+  const confidence = gateNeg ? 1 - gateP : top
+  const positive = finalGrade > 0
+  let levelText = ''
+  if (finalGrade >= 3) levelText = '高度可疑'
+  else if (finalGrade === 2) levelText = '可疑'
+  else if (finalGrade === 1) levelText = '需关注'
 
   return {
-    kind: 'grade',
-    grade,
-    probs,
-    verdict: {
-      tone: `g${grade}`,
-      short: String(grade),
-      title: mod.gradeLabels[grade],
-      advice: mod.gradeAdvice[grade],
-      confidence: top
-    }
+    verdict: makeVerdict({
+      tone: `g${finalGrade}`,
+      badge: finalGrade,
+      badgeUnit: '级',
+      kicker: '综合结论',
+      title: mod.gradeLabels[finalGrade],
+      advice: mod.gradeAdvice[finalGrade],
+      confidence,
+      positive,
+      levelText,
+      chip: `${finalGrade} 级`,
+      summary: `${finalGrade} 级 · ${mod.gradeLabels[finalGrade]}`
+    }),
+    outputs: [gateOutput, gradingOutput]
   }
 }
 
-function buildBinaryResult(mod, fileName) {
+/** 青光眼检查：演示单模型筛查 */
+function buildGlaucomaResult(mod, fileName) {
   const key = `${mod.id}|${fileName}`
-  const [lo, hi] = BINARY_PROFILE[mod.id] || [0.1, 0.35]
-  const pPos = lo + rnd(`${key}|pos`) * (hi - lo)
+  const pPos = 0.08 + rnd(`${key}|pos`) * 0.72
   const positive = pPos >= 0.5
   const confidence = positive ? pPos : 1 - pPos
 
   let tone = 'g0'
-  let levelText = '阴性'
-  let short = '阴性'
+  let levelText = ''
+  let badge = '阴性'
   if (positive) {
-    short = '可疑'
+    badge = '可疑'
     if (pPos >= 0.8) {
       tone = 'g4'
       levelText = '高度可疑'
@@ -163,27 +219,40 @@ function buildBinaryResult(mod, fileName) {
   }
 
   return {
-    kind: 'binary',
-    positive,
-    probs: [
-      { label: '未见异常', value: 1 - pPos },
-      { label: '可疑阳性', value: pPos }
-    ],
-    verdict: {
+    verdict: makeVerdict({
       tone,
-      short,
+      badge,
+      kicker: '筛查结论',
       title: positive ? mod.suspectLabel : mod.negativeLabel,
       advice: positive ? mod.suspectAdvice : mod.negativeAdvice,
       confidence,
-      levelText
-    }
+      positive,
+      levelText: levelText || '未见异常',
+      chip: positive ? '可疑' : '阴性',
+      summary: positive ? mod.suspectLabel : mod.negativeLabel
+    }),
+    outputs: [
+      {
+        key: 'screen',
+        title: '筛查模型',
+        note: '阴性 / 可疑阳性',
+        items: [
+          { label: '未见异常', value: 1 - pPos, tone: 'g0' },
+          { label: '可疑阳性', value: pPos, tone: positive ? tone : 'g0' }
+        ]
+      }
+    ]
   }
 }
 
+const DEMO_BUILDERS = {
+  diabetes: buildDiabetesResult,
+  glaucoma: buildGlaucomaResult
+}
+
 function buildResult(mod, fileName) {
-  if (mod.kind === 'grade') return buildGradeResult(mod, fileName)
-  if (mod.kind === 'binary') return buildBinaryResult(mod, fileName)
-  return null
+  const builder = DEMO_BUILDERS[mod.id]
+  return builder ? builder(mod, fileName) : null
 }
 
 // ---------- 单模块任务 ----------
@@ -281,7 +350,7 @@ export async function submitAll(file) {
 
       // 只为检出的可疑病症生成热力图，避免一次检查占用过多内存
       const positiveSteps = task.steps.filter(
-        (s) => s.status === 'done' && s.result && (s.result.kind === 'grade' ? s.result.grade > 0 : s.result.positive)
+        (s) => s.status === 'done' && s.result && s.result.verdict && s.result.verdict.positive
       )
       await Promise.all(
         positiveSteps.map(async (s) => {
@@ -307,7 +376,6 @@ function buildAllSummary(steps) {
   const skipped = []
 
   for (const s of steps) {
-    const mod = getModule(s.moduleId)
     if (s.status === 'skipped') {
       skipped.push({ moduleId: s.moduleId, name: s.name, abbr: s.abbr })
       continue
@@ -315,8 +383,7 @@ function buildAllSummary(steps) {
     if (!s.result) continue
     const v = s.result.verdict
 
-    const positive = s.result.kind === 'grade' ? s.result.grade > 0 : s.result.positive
-    if (!positive) {
+    if (!v.positive) {
       negatives.push({
         moduleId: s.moduleId,
         name: s.name,
@@ -326,34 +393,18 @@ function buildAllSummary(steps) {
       continue
     }
 
-    if (s.result.kind === 'grade') {
-      const g = s.result.grade
-      findings.push({
-        moduleId: s.moduleId,
-        name: s.name,
-        abbr: s.abbr,
-        confidence: v.confidence,
-        tone: g >= 3 ? 'g4' : g === 2 ? 'g3' : 'g2',
-        levelText: g >= 3 ? '高度可疑' : g === 2 ? '可疑' : '需关注',
-        title: mod.gradeLabels[g],
-        summary: `${g} 级 · ${mod.gradeLabels[g]}`,
-        advice: mod.gradeAdvice[g],
-        heatmapUrl: s.heatmapUrl || ''
-      })
-    } else {
-      findings.push({
-        moduleId: s.moduleId,
-        name: s.name,
-        abbr: s.abbr,
-        confidence: v.confidence,
-        tone: v.tone,
-        levelText: v.levelText,
-        title: v.title,
-        summary: v.title,
-        advice: v.advice,
-        heatmapUrl: s.heatmapUrl || ''
-      })
-    }
+    findings.push({
+      moduleId: s.moduleId,
+      name: s.name,
+      abbr: s.abbr,
+      confidence: v.confidence,
+      tone: v.tone,
+      levelText: v.levelText,
+      title: v.title,
+      summary: v.summary,
+      advice: v.advice,
+      heatmapUrl: s.heatmapUrl || ''
+    })
   }
 
   findings.sort((a, b) => b.confidence - a.confidence)

@@ -1,100 +1,117 @@
 <template>
   <div class="module-view">
-    <!-- 模块导航条：返回 + 当前模块标识 + 模型状态 -->
-    <div class="modulebar">
-      <button class="btn btn-sm" @click="$emit('back')">← 模块列表</button>
-      <span class="mb-sep" />
-      <span class="mb-no tnum">{{ pad(module.no) }}</span>
-      <h1 class="mb-name">{{ module.name }}</h1>
-      <span class="mb-abbr mono">{{ module.abbr }}</span>
-      <span class="mb-cat">{{ module.category }} · {{ module.kindText }}</span>
-      <span class="mb-gap" />
-      <span class="mb-status" :class="module.status">
-        <i class="st-dot" />{{ statusLabel }}
-      </span>
-    </div>
+    <div class="mv-inner">
+      <!-- 模块标题区 -->
+      <div class="mv-head">
+        <button class="back-btn" @click="$emit('back')">
+          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+            <path d="M11.5 4.5 6 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          返回工作台
+        </button>
 
-    <!-- 已接入 / 全部检查：标准工作区 -->
-    <div v-if="module.kind !== 'placeholder'" class="panes">
-      <aside class="pane pane-left">
-        <UploadPanel
-          :busy="busy"
-          :error="rejectMsg"
-          :note="uploadNote"
-          @submit="handleSubmit"
-          @pick="onPick"
-        />
-        <HistoryList
-          :items="historyRows"
-          :active-id="currentTask && currentTask.id"
-          :disabled="busy"
-          @select="handleSelect"
-        />
-      </aside>
+        <span class="mv-icon" :class="module.kind === 'placeholder' ? 'kind-placeholder' : 'kind-' + module.kind + ' mod-' + module.id">
+          {{ module.abbr }}
+        </span>
 
-      <section class="pane pane-right">
-        <FullCheckPanel
-          v-if="module.kind === 'all'"
-          :task="currentTask"
-          :busy="busy"
-          :error="errorMsg"
-        />
-        <SingleResult
-          v-else
-          :module="module"
-          :task="currentTask"
-          :busy="busy"
-          :error="errorMsg"
-        />
-      </section>
-    </div>
-
-    <!-- 待定占位模块：只展示模块信息，不开放上传 -->
-    <div v-else class="panes">
-      <aside class="pane pane-left">
-        <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">模块信息</h2>
-            <span class="panel-meta">待定</span>
+        <div class="mv-title">
+          <div class="mv-line">
+            <h1>{{ module.name }}</h1>
+            <span class="mv-no">NO.{{ pad(module.no) }}</span>
           </div>
-          <div class="panel-body">
-            <div class="props">
-              <div class="prop">
-                <span class="prop-k">模块编号</span>
-                <span class="prop-v tnum">{{ pad(module.no) }}</span>
-              </div>
-              <div class="prop">
-                <span class="prop-k">占位代号</span>
-                <span class="prop-v">{{ module.abbr }}</span>
-              </div>
-              <div class="prop">
-                <span class="prop-k">病症名称</span>
-                <span class="prop-v">待定</span>
-              </div>
-              <div class="prop">
-                <span class="prop-k">检测模型</span>
-                <span class="prop-v">待接入</span>
-              </div>
+          <p class="mv-meta">
+            {{ module.category }} · {{ module.kindText }}<template v-if="module.en"> · {{ module.en }}</template>
+          </p>
+        </div>
+
+        <span class="pill" :class="module.status">
+          <i />{{ statusLabel }}
+        </span>
+      </div>
+
+      <!-- 已接入 / 全部检查：标准工作区 -->
+      <div v-if="module.kind !== 'placeholder'" class="panes">
+        <aside class="col-left">
+          <UploadPanel
+            :busy="busy"
+            :error="rejectMsg"
+            :note="uploadNote"
+            @submit="handleSubmit"
+            @pick="onPick"
+          />
+          <HistoryList
+            :items="historyRows"
+            :active-id="currentTask && currentTask.id"
+            :disabled="busy"
+            @select="handleSelect"
+          />
+        </aside>
+
+        <section class="col-right">
+          <FullCheckPanel
+            v-if="module.kind === 'all'"
+            :task="currentTask"
+            :busy="busy"
+            :error="errorMsg"
+          />
+          <SingleResult
+            v-else
+            :module="module"
+            :task="currentTask"
+            :busy="busy"
+            :error="errorMsg"
+          />
+        </section>
+      </div>
+
+      <!-- 待定占位模块：只展示模块信息，不开放上传 -->
+      <div v-else class="panes">
+        <aside class="col-left">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">模块信息</h2>
+              <span class="card-meta">待定</span>
             </div>
-            <p class="ph-note">该位置为预留模块，病症与模型确定后在 src/modules.js 中替换。</p>
+            <div class="card-body">
+              <div class="info-list">
+                <div class="info-row">
+                  <span class="info-k">模块编号</span>
+                  <span class="info-v tnum">NO.{{ pad(module.no) }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-k">占位代号</span>
+                  <span class="info-v">{{ module.abbr }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-k">病症名称</span>
+                  <span class="info-v">待定</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-k">检测模型</span>
+                  <span class="info-v">待接入</span>
+                </div>
+              </div>
+              <p class="ph-note">该位置为预留模块，病症与模型确定后在 src/modules.js 中替换。</p>
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
 
-      <section class="pane pane-right">
-        <div class="panel ph-panel">
-          <div class="panel-head">
-            <h2 class="panel-title">{{ module.name }}</h2>
-            <span class="panel-meta">状态：待定</span>
+        <section class="col-right">
+          <div class="card ph-card">
+            <div class="card-head">
+              <h2 class="card-title">{{ module.name }}</h2>
+              <span class="card-meta">状态：待定</span>
+            </div>
+            <div class="ph-body">
+              <span class="ph-icon">{{ module.abbr }}</span>
+              <h3 class="empty-title">该模块尚未定义</h3>
+              <p class="empty-text">
+                病症名称与检测模型待接入。确定后替换模块配置，即可沿用现成的影像上传、分析与结果界面。
+              </p>
+            </div>
           </div>
-          <div class="viewport">
-            <p class="vp-empty">该模块尚未定义</p>
-            <p class="vp-hint">
-              病症名称与检测模型待接入。确定后替换模块配置，即可沿用现成的影像上传、分析与结果界面。
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   </div>
 </template>
@@ -145,13 +162,8 @@ const historyRows = computed(() =>
         tip = `${t.fileName}\n可疑 ${n} 项 · 已分析 ${t.result.analyzedCount} 项`
       } else {
         const v = t.result.verdict
-        if (t.result.kind === 'grade') {
-          text = `${t.result.grade} 级`
-          tone = `g${t.result.grade}`
-        } else {
-          text = t.result.positive ? '可疑' : '阴性'
-          tone = v.tone
-        }
+        text = v.chip
+        tone = v.tone
         tip = `${t.fileName}\n${module.value.name}：${v.title}`
       }
     } else if (t.status === 'failed') {
@@ -189,8 +201,7 @@ const statusText = computed(() => {
       return n ? `分析完成：发现 ${n} 项可疑病症` : '分析完成：未见可疑病症'
     }
     const r = t.result
-    const brief = r.kind === 'grade' ? `DR ${r.grade} 级` : r.positive ? '可疑' : '阴性'
-    return `分析完成：${module.value.name} · ${brief}`
+    return `分析完成：${module.value.name} · ${r.verdict.chip}`
   }
   if (errorMsg.value) return '分析失败，详见右侧提示'
   return '就绪 · 请上传眼底影像或从左侧选择记录'
@@ -276,139 +287,202 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
+  overflow-y: auto;
 }
 
-/* ---------- 模块导航条 ---------- */
-.modulebar {
+.mv-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  height: 100%;
+  padding: 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---------- 标题区 ---------- */
+.mv-head {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 9px;
-  background: var(--c-surface);
-  border-bottom: 1px solid var(--c-line);
-  white-space: nowrap;
-  min-width: 0;
+  gap: 10px;
+  padding: 2px 2px 6px;
 }
 
-.mb-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--c-line);
-}
-
-.mb-no {
-  font-size: 11px;
-  color: var(--c-faint);
-}
-
-.mb-name {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--c-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mb-abbr {
-  padding: 0 4px;
-  border: 1px solid var(--c-line-soft);
-  font-size: 10.5px;
-  color: var(--c-accent);
-}
-
-.mb-cat {
-  font-size: 11px;
-  color: var(--c-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mb-gap {
-  flex: 1;
-  min-width: 6px;
-}
-
-.mb-status {
+.back-btn {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
+  gap: 3px;
+  height: 26px;
+  padding: 0 9px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--sub);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.back-btn:hover {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.mv-icon {
   flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  background: var(--brand);
 }
 
-.mb-status.ready {
-  color: var(--c-ok);
+.mv-icon.kind-all {
+  background: #243b50;
 }
 
-.mb-status.pending {
-  color: var(--c-faint);
+.mv-icon.mod-glaucoma {
+  background: #5b7d6d;
 }
 
-.st-dot {
-  width: 5px;
-  height: 5px;
-  background: currentColor;
+.mv-icon.kind-placeholder {
+  background: #9aa19b;
 }
 
-/* ---------- 工作区（与 v1 左窄右宽一致） ---------- */
+.mv-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.mv-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.mv-line h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.1px;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mv-no {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+.mv-meta {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 左右分栏 ---------- */
 .panes {
   flex: 1;
-  display: flex;
   min-height: 0;
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  gap: 12px;
 }
 
-.pane {
+.col-left {
   min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 7px;
+  gap: 12px;
 }
 
-.pane-left {
-  flex: none;
-  width: 324px;
-  border-right: 1px solid var(--c-line);
-}
-
-.pane-right {
-  flex: 1;
+.col-right {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 /* ---------- 占位模块 ---------- */
 .ph-note {
-  margin: 8px 0 0;
-  padding-left: 8px;
-  border-left: 2px solid var(--c-line);
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--c-sub);
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--sub);
 }
 
-.ph-panel {
+.ph-card {
   flex: 1;
-  min-height: 0;
 }
 
-@media (max-width: 900px) {
-  .module-view {
-    overflow: auto;
+.ph-body {
+  flex: 1;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.ph-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+@media (max-width: 1020px) {
+  .mv-inner {
+    height: auto;
+    min-height: 100%;
   }
 
   .panes {
-    flex-direction: column;
+    grid-template-columns: 1fr;
   }
 
-  .pane-left {
-    width: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--c-line);
+  .col-left {
+    flex: none;
   }
 }
 </style>
