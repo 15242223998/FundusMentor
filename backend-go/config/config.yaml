@@ -1,0 +1,30 @@
+# ============================================================
+# FundusMentor 后端配置文件
+# 说明：本文件中的所有相对路径均以【项目根目录】为基准解析，
+#       （即 backend-go 的上一级目录），与启动时的工作目录无关。
+# ============================================================
+
+server:
+  host: 0.0.0.0
+  port: 8080
+
+infer:
+  mode: local                 # 可选 local / remote
+  remote_url: ""              # remote 模式生效：远端推理接口地址，例如 http://1.2.3.4:9000/infer
+  py_script_path: "./infer-local-script/infer.py"
+  pth_path: "./infer-local-script/best.pth"   # 训练权重（PyTorch state_dict）
+  # 推理所用的 Python 解释器。
+  # auto = 启动时自动探测（依次尝试 FUNDUSMENTOR_PYTHON 环境变量、PATH 中的 python、
+  #        %LOCALAPPDATA%\Programs\Python\Python3xx，逐个实际导入 torch 验证），
+  #        桌面版换机器运行、或本机装了多个 Python 时都无需手工改配置。
+  # 也可直接填绝对路径强制指定，例如 C:/Python310/python.exe
+  python_exe: "auto"
+  timeout_seconds: 120        # 单次推理超时（秒）
+  input_size: 224             # 推理输入边长，须与训练时一致（224 / 320 / 448 / 672）
+
+storage:
+  upload_dir: "./storage/upload"
+  heat_dir: "./storage/heatmap"
+
+task:
+  task_expire_seconds: 3600   # 内存任务记录过期清理时间（秒）
