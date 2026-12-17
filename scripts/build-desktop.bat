@@ -48,11 +48,12 @@ del /Q "backend-go\dist\FundusMentor-backend.exe~" 2>nul
 if not exist backend-go\dist\config mkdir backend-go\dist\config
 copy /Y backend-go\config\config.yaml backend-go\dist\config\ >nul
 if not exist backend-go\dist\infer-local-script mkdir backend-go\dist\infer-local-script
+if exist backend-go\dist\infer-local-script\best.pth del /Q backend-go\dist\infer-local-script\best.pth
 copy /Y infer-local-script\infer.py backend-go\dist\infer-local-script\ >nul
 copy /Y infer-local-script\check_fundus.py backend-go\dist\infer-local-script\ >nul
-echo       复制模型权重（约 321MB，请稍候）...
-copy /Y infer-local-script\best.pth backend-go\dist\infer-local-script\ >nul
-if errorlevel 1 goto :err
+echo       同步模型目录 pth（按模块拼音分目录，当前含权重约 321MB，请稍候）...
+robocopy pth backend-go\dist\pth /MIR /NFL /NDL /NJH /NJS /NP >nul
+if errorlevel 8 goto :err
 
 echo.
 echo [5/5] 打包桌面程序（Electron，首次运行需下载依赖）...

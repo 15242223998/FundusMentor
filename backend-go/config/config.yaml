@@ -12,7 +12,10 @@ infer:
   mode: local                 # 可选 local / remote
   remote_url: ""              # remote 模式生效：远端推理接口地址，例如 http://1.2.3.4:9000/infer
   py_script_path: "./infer-local-script/infer.py"
-  pth_path: "./infer-local-script/best.pth"   # 训练权重（PyTorch state_dict）
+  # 模型权重统一放在项目根目录 pth/ 下，按「pth/<字母->模块拼音>/<字母序号->细分项拼音>/<同名>.pth」组织，
+  # 完整目录映射见 pth/manifest.yaml；远端推理服务沿用同一目录结构，届时只改服务地址。
+  # 这里填本地推理当前使用的权重（01-1 糖尿病视网膜病变五分级模型）。
+  pth_path: "./pth/A-TangNiaoBingShiWangMoBingBian/A1-TangNiaoBingShiWangMoBingBian/A1-TangNiaoBingShiWangMoBingBian.pth"
   # 推理所用的 Python 解释器。
   # auto = 启动时自动探测（依次尝试 FUNDUSMENTOR_PYTHON 环境变量、PATH 中的 python、
   #        %LOCALAPPDATA%\Programs\Python\Python3xx，逐个实际导入 torch 验证），

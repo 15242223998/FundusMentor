@@ -35,28 +35,16 @@
           </svg>
           <span>全部检查</span>
         </button>
-
-        <p class="nav-label gap">已接入筛查</p>
-        <button
-          v-for="m in readyModules"
-          :key="m.id"
-          class="nav-item"
-          :class="{ active: view === m.id }"
-          @click="openModule(m.id)"
-        >
-          <span class="nav-mini" :class="m.id">{{ m.abbr }}</span>
-          <span>{{ m.name }}</span>
-        </button>
-
-        <div class="nav-progress">
-          <div class="np-head">
-            <span>模块接入进度</span>
-            <b class="tnum">{{ READY_COUNT }} / {{ totalDisease }}</b>
-          </div>
-          <div class="np-track"><i :style="{ width: progressPct + '%' }" /></div>
-          <p>另有 {{ PENDING_COUNT }} 个待定模块，确定病症与模型后自动上线</p>
-        </div>
       </nav>
+
+      <div class="nav-progress">
+        <div class="np-head">
+          <span>检查模块</span>
+          <b class="tnum">{{ TOTAL_COUNT }} 个</b>
+        </div>
+        <div class="np-track"><i style="width: 100%" /></div>
+        <p>共 {{ SUBTYPE_COUNT }} 个细分检查项，其中 {{ GROUP_COUNT }} 个模块可细分检查</p>
+      </div>
 
       <div class="side-foot">
         <div class="sf-row">
@@ -68,7 +56,7 @@
     </aside>
 
     <!-- 主区域 -->
-    <div class="main">
+    <div class="main" :class="{ 'with-dock': devState.enabled }">
       <header class="topbar" :class="{ 'with-caption': isElectron }">
         <div class="tb-title">
           <div class="tb-line">
@@ -96,12 +84,17 @@
             </svg>
             本次会话 {{ recordCount }} 条
           </span>
-          <span class="chip warn" title="当前结果为界面演示数据">
+          <span
+            class="chip warn"
+            :class="{ dev: devState.enabled }"
+            :title="devState.enabled ? '开发者模式已开启，重新启动软件后自动关闭' : '当前结果为界面演示数据'"
+            @click="onDemoChipClick"
+          >
             <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true">
               <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5" />
               <path d="M10 6.2v4.4M10 13.6v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
             </svg>
-            演示模式
+            {{ devState.enabled ? '开发者模式' : '演示模式' }}
           </span>
         </div>
       </header>
@@ -119,6 +112,12 @@
         />
       </main>
     </div>
+
+    <!-- 开发者模式（隐藏）：屏幕底部的模型运行追踪面板 -->
+    <DevProgressDock v-if="devState.enabled" />
+
+    <!-- 从演示模式进入开发者模式的密码弹窗（每次进入都需输入） -->
+    <DevPasswordDialog v-if="pwdOpen" @ok="onPwdOk" @cancel="pwdOpen = false" />
   </div>
 </template>
 
@@ -126,8 +125,11 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import HomeView from './components/HomeView.vue'
 import ModuleView from './components/ModuleView.vue'
-import { countRecords, getHealth } from './api/client'
-import { ALL_ID, DISEASE_MODULES, MODULES, PENDING_COUNT, READY_COUNT, getModule } from './modules'
+import DevProgressDock from './components/DevProgressDock.vue'
+import DevPasswordDialog from './components/DevPasswordDialog.vue'
+import { countRecords, getHealth } from './api'
+import { devState, disableDevMode, enableDevMode } from './devtools'
+import { ALL_ID, GROUP_COUNT, SUBTYPE_COUNT, TOTAL_COUNT, getModule } from './modules'
 
 const view = ref('home')
 const modeText = ref('local')
@@ -137,10 +139,6 @@ const isElectron = navigator.userAgent.includes('Electron')
 
 const statusMain = ref('就绪 · 请选择检查模块')
 const recordCount = ref(0)
-
-const readyModules = DISEASE_MODULES.filter((m) => m.status === 'ready')
-const totalDisease = MODULES.length - 1
-const progressPct = Math.max(4, Math.round((READY_COUNT / totalDisease) * 100))
 
 // 用 hash 记住当前模块（刷新/前进后退可回到同一模块），格式：#/module/<id>
 function applyHash() {
@@ -172,6 +170,32 @@ function onStatus(text) {
 
 function refreshCount() {
   recordCount.value = countRecords()
+}
+
+// 隐藏入口：连续点击右上角「演示模式」5 次
+//   演示模式 → 开发者模式：每次都要弹出密码窗口验证
+//   开发者模式 → 演示模式：无需密码，直接退出
+let demoClicks = 0
+let demoLastAt = 0
+const pwdOpen = ref(false)
+
+function onDemoChipClick() {
+  const t = performance.now()
+  if (t - demoLastAt > 1200) demoClicks = 0
+  demoLastAt = t
+  demoClicks += 1
+  if (demoClicks < 5) return
+  demoClicks = 0
+  if (devState.enabled) {
+    disableDevMode()
+  } else {
+    pwdOpen.value = true
+  }
+}
+
+function onPwdOk() {
+  pwdOpen.value = false
+  enableDevMode()
 }
 
 onMounted(async () => {
@@ -270,10 +294,6 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', applyHash))
   color: #6f7b85;
 }
 
-.nav-label.gap {
-  margin-top: 14px;
-}
-
 .nav-item {
   position: relative;
   flex: none;
@@ -325,31 +345,9 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', applyHash))
   background: #8fb0cd;
 }
 
-.nav-mini {
-  flex: none;
-  width: 26px;
-  height: 20px;
-  border-radius: 2px;
-  display: grid;
-  place-items: center;
-  font-family: var(--mono);
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  color: #d3e0ec;
-  background: rgba(143, 176, 205, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(143, 176, 205, 0.26);
-}
-
-.nav-mini.glaucoma {
-  color: #e8dfcd;
-  background: rgba(196, 168, 120, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(196, 168, 120, 0.26);
-}
-
 .nav-progress {
   flex: none;
-  margin: 14px 4px 10px;
+  margin: 0 12px 12px;
   padding: 9px 9px 9px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.04);
@@ -433,6 +431,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', applyHash))
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* 开发者模式底部追踪面板高度，避免内容被遮挡 */
+.main.with-dock {
+  padding-bottom: 176px;
 }
 
 .topbar {
@@ -550,6 +553,13 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', applyHash))
   background: var(--amber-soft);
   border-color: #e0cba6;
   color: #8a5f22;
+  user-select: none;
+}
+
+.chip.warn.dev {
+  background: #232a30;
+  border-color: #232a30;
+  color: #ead9b8;
 }
 
 .content {

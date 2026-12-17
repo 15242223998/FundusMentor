@@ -16,7 +16,12 @@
         </span>
         <h3 class="empty-title">尚未载入影像</h3>
         <p class="empty-text">
-          在左侧选择一张彩色眼底照相原图并点击「开始分析」。系统将依次分析所有已接入的病症模块，最后汇总输出本次检出的全部可疑病症。
+          <template v-if="isModuleScope">
+            在左侧选择一张彩色眼底照相原图并点击「开始分析」。系统将依次分析「{{ scopeTitle }}」下的全部 {{ scope.count }} 个细分项，最后汇总输出本模块检出的可疑项。
+          </template>
+          <template v-else>
+            在左侧选择一张彩色眼底照相原图并点击「开始分析」。系统将依次分析所有检查模块，最后汇总输出本次检出的全部可疑病症。
+          </template>
         </p>
       </div>
 
@@ -37,18 +42,18 @@
             <div class="run-info">
               <div class="run-top">
                 <div>
-                  <span class="run-kicker">全部检查进行中</span>
-                  <h3 class="run-title">正在依次分析各病症模块</h3>
+                  <span class="run-kicker">{{ isModuleScope ? scopeTitle + ' · 本模块检查' : '全部检查进行中' }}</span>
+                  <h3 class="run-title">{{ isModuleScope ? '正在依次分析本模块各细分项' : '正在依次分析各检查模块' }}</h3>
                 </div>
                 <span class="run-pct tnum">{{ progressPct }}%</span>
               </div>
               <div class="progress"><i :style="{ width: progressPct + '%' }" /></div>
               <p class="run-sub tnum">
-                已完成 {{ doneCount }} / {{ readyTotal }} 项已接入模块
+                已完成 {{ doneCount }} / {{ readyTotal }} {{ isModuleScope ? '个细分项' : '个检查模块' }}
                 <template v-if="currentStep"> · 当前：{{ currentStep.name }}</template>
               </p>
               <p class="run-sub tnum">
-                已用时 {{ elapsed }} 秒<template v-if="skippedCount"> · 待定模块 {{ skippedCount }} 项暂不纳入</template>
+                已用时 {{ elapsed }} 秒<template v-if="skippedCount"> · 暂不纳入 {{ skippedCount }} 项</template>
               </p>
             </div>
           </div>
@@ -95,14 +100,14 @@
             <span>{{ result.suspiciousCount ? '项可疑' : '未见异常' }}</span>
           </div>
           <div class="sum-main">
-            <span class="sum-kicker">全部检查 · 汇总报告</span>
+            <span class="sum-kicker">{{ scopeTitle }} · 汇总报告</span>
             <h3 class="sum-title">{{ summaryTitle }}</h3>
             <p class="sum-advice">{{ summaryAdvice }}</p>
           </div>
           <div class="sum-stats">
             <div>
               <b class="tnum">{{ result.analyzedCount }} / {{ result.totalCount }}</b>
-              <span>已分析模块</span>
+              <span>{{ isModuleScope ? '已分析细分项' : '已分析模块' }}</span>
             </div>
             <div>
               <b class="tnum">{{ (task.costMs / 1000).toFixed(1) }} s</b>
@@ -118,14 +123,14 @@
           </div>
           <div class="meta-item">
             <span>检查范围</span>
-            <b>已接入 {{ result.analyzedCount }} 项</b>
+            <b>已分析 {{ result.analyzedCount }} 项</b>
           </div>
           <div class="meta-item">
             <span>分析时间</span>
             <b class="tnum">{{ clockOf(task.createdAt) }}</b>
           </div>
           <div class="meta-item">
-            <span>待定模块</span>
+            <span>{{ isModuleScope ? '未纳入项' : '待定模块' }}</span>
             <b>{{ result.skippedCount ? `${result.skippedCount} 项暂未纳入` : '无' }}</b>
           </div>
         </div>
@@ -133,7 +138,7 @@
         <!-- 可疑病症列表 -->
         <section v-if="findings.length" class="rsec">
           <div class="rsec-head">
-            <h3 class="rsec-title">可疑病症（{{ findings.length }} 项）</h3>
+            <h3 class="rsec-title">{{ isModuleScope ? '可疑项' : '可疑病症' }}（{{ findings.length }} 项）</h3>
             <span class="rsec-note">点击条目查看对应热力图与建议</span>
           </div>
           <div class="findings">
@@ -192,8 +197,8 @@
         <!-- 未见异常病症 -->
         <section v-if="negatives.length" class="rsec">
           <div class="rsec-head">
-            <h3 class="rsec-title">未见异常病症（{{ negatives.length }} 项）</h3>
-            <span class="rsec-note">已接入模块中未检出可疑征象</span>
+            <h3 class="rsec-title">{{ isModuleScope ? '未见异常项' : '未见异常病症' }}（{{ negatives.length }} 项）</h3>
+            <span class="rsec-note">{{ isModuleScope ? '本模块中未检出可疑征象' : '各检查模块中未检出可疑征象' }}</span>
           </div>
           <div class="neg-grid">
             <div v-for="n in negatives" :key="n.moduleId" class="neg-item">
@@ -223,7 +228,7 @@
             <path d="M10 9v4.6M10 6.5v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
           </svg>
           <p>
-            本报告仅汇总当前已接入模型的分析结果，供科研与教学参考，不能替代眼科医师的临床诊断；如有眼部不适请及时就医。
+            本报告仅汇总本次纳入检查的模块分析结果，供科研与教学参考，不能替代眼科医师的临床诊断；如有眼部不适请及时就医。
           </p>
         </div>
       </div>
@@ -237,8 +242,12 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 const props = defineProps({
   task: { type: Object, default: null },
   busy: { type: Boolean, default: false },
-  error: { type: String, default: '' }
+  error: { type: String, default: '' },
+  scope: { type: Object, default: () => ({ kind: 'all', title: '全部检查' }) }
 })
+
+const isModuleScope = computed(() => props.scope && props.scope.kind === 'module')
+const scopeTitle = computed(() => (isModuleScope.value ? props.scope.title : '全部检查'))
 
 const isSuccess = computed(
   () => Boolean(props.task && props.task.status === 'success' && props.task.result)
@@ -283,16 +292,21 @@ watch(
 
 const summaryTitle = computed(() => {
   if (!result.value) return ''
-  return result.value.suspiciousCount
-    ? `发现 ${result.value.suspiciousCount} 项可疑病症`
-    : '未见可疑病症'
+  const n = result.value.suspiciousCount
+  if (isModuleScope.value) return n ? `发现 ${n} 项可疑项` : '本模块未见可疑项'
+  return n ? `发现 ${n} 项可疑病症` : '未见可疑病症'
 })
 
 const summaryAdvice = computed(() => {
   const r = result.value
   if (!r) return ''
   if (r.suspiciousCount) {
-    return '以下为本次筛查检出的可疑病症，请重点查看并遵医嘱进一步检查'
+    return isModuleScope.value
+      ? '以下为本模块检出的可疑细分项，请重点查看并遵医嘱进一步检查'
+      : '以下为本次筛查检出的可疑病症，请重点查看并遵医嘱进一步检查'
+  }
+  if (isModuleScope.value) {
+    return `本模块 ${r.analyzedCount} 个细分项均未见可疑征象，建议按常规周期复查`
   }
   const extra = r.skippedCount ? `（另有 ${r.skippedCount} 项待定模块未纳入）` : ''
   return `本次 ${r.analyzedCount} 项已接入病症筛查结果均为阴性，建议按常规周期复查${extra}`

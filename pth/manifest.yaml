@@ -1,0 +1,379 @@
+# ============================================================
+# FundusMentor 模型目录清单（pth/）
+#
+# 目录规则：pth/<字母->模块拼音>/<字母序号->细分项拼音>/<字母序号->细分项拼音>.pth
+#   例：pth/A-TangNiaoBingShiWangMoBingBian/A1-TangNiaoBingShiWangMoBingBian/A1-TangNiaoBingShiWangMoBingBian.pth
+#   - 模块前缀字母按序号 01→A、02→B … 17→Q；细分项前缀为「模块字母 + 细序号」如 A1-、A2-、K3-；
+#     权重文件名与所在细分项目录同名（带同样的前缀）。
+#   - 去掉字母前缀后的名称均为中文全拼（去声调、逐字首字母大写、不加分隔符），
+#     不使用英文缩写；模块拼音与细分项同名时会出现两层同名目录，属正常。
+#   - id / abbr 与前端注册表 web-vue/src/modules.js 一一对应，仅用于程序内部关联。
+#   - 本布局同时适用于本地推理（infer.mode=local）与将来的远端推理服务，
+#     远端只需保持同样的目录树，接入时改服务地址即可。
+#
+# 字段说明：
+#   order  : 模块序号，对应首页 01~17（用 order 而非 no，避免被 YAML 当成布尔值）
+#   dir    : 相对 pth/ 的目录；完整模型路径 = pth/<dir>/<model>
+#   model  : 该细分项目录下应放置的主权重文件名；同目录可再放辅助权重（热力图/分割头等）
+#   status : ready   = 模型文件已就位（本地推理可使用）
+#            pending = 目录已建好，权重待放入 / 改名后改回 ready
+# ============================================================
+
+version: 1
+root: pth
+
+modules:
+  - order: 1
+    id: diabetes
+    abbr: DR
+    name: 糖尿病视网膜病变
+    dir: A-TangNiaoBingShiWangMoBingBian
+    checks:
+      - abbr: 01-1
+        id: dr-retinopathy
+        name: 糖尿病视网膜病变
+        dir: A-TangNiaoBingShiWangMoBingBian/A1-TangNiaoBingShiWangMoBingBian
+        model: A1-TangNiaoBingShiWangMoBingBian.pth
+        status: ready
+      - abbr: 01-2
+        id: dr-maculopathy
+        name: 糖尿病黄斑病变
+        dir: A-TangNiaoBingShiWangMoBingBian/A2-TangNiaoBingHuangBanBingBian
+        model: A2-TangNiaoBingHuangBanBingBian.pth
+        status: pending
+  - order: 2
+    id: glaucoma
+    abbr: GON
+    name: 青光眼相关视神经病变
+    dir: B-QingGuangYanXiangGuanShiShenJingBingBian
+    checks:
+      - abbr: 02-1
+        id: poag
+        name: 原发性开角型青光眼
+        dir: B-QingGuangYanXiangGuanShiShenJingBingBian/B1-YuanFaXingKaiJiaoXingQingGuangYan
+        model: B1-YuanFaXingKaiJiaoXingQingGuangYan.pth
+        status: pending
+      - abbr: 02-2
+        id: glaucoma-suspect
+        name: 青光眼疑似
+        dir: B-QingGuangYanXiangGuanShiShenJingBingBian/B2-QingGuangYanYiSi
+        model: B2-QingGuangYanYiSi.pth
+        status: pending
+  - order: 3
+    id: optic-atrophy
+    abbr: OA
+    name: 视神经萎缩
+    dir: C-ShiShenJingWeiSuo
+    checks:
+      - abbr: OA
+        id: optic-atrophy
+        name: 视神经萎缩
+        dir: C-ShiShenJingWeiSuo/C1-ShiShenJingWeiSuo
+        model: C1-ShiShenJingWeiSuo.pth
+        status: pending
+  - order: 4
+    id: papilledema
+    abbr: PE
+    name: 视神经乳头水肿
+    dir: D-ShiShenJingRuTouShuiZhong
+    checks:
+      - abbr: PE
+        id: papilledema
+        name: 视神经乳头水肿
+        dir: D-ShiShenJingRuTouShuiZhong/D1-ShiShenJingRuTouShuiZhong
+        model: D1-ShiShenJingRuTouShuiZhong.pth
+        status: pending
+  - order: 5
+    id: amd
+    abbr: AMD
+    name: 年龄相关性黄斑变性
+    dir: E-NianLingXiangGuanXingHuangBanBianXing
+    checks:
+      - abbr: 05-1
+        id: amd-dry
+        name: 干性年龄相关性黄斑变性
+        dir: E-NianLingXiangGuanXingHuangBanBianXing/E1-GanXingNianLingXiangGuanXingHuangBanBianXing
+        model: E1-GanXingNianLingXiangGuanXingHuangBanBianXing.pth
+        status: pending
+      - abbr: 05-2
+        id: amd-wet
+        name: 湿性年龄相关性黄斑变性
+        dir: E-NianLingXiangGuanXingHuangBanBianXing/E2-ShiXingNianLingXiangGuanXingHuangBanBianXing
+        model: E2-ShiXingNianLingXiangGuanXingHuangBanBianXing.pth
+        status: pending
+  - order: 6
+    id: erm
+    abbr: ERM
+    name: 黄斑前膜
+    dir: F-HuangBanQianMo
+    checks:
+      - abbr: ERM
+        id: erm
+        name: 黄斑前膜
+        dir: F-HuangBanQianMo/F1-HuangBanQianMo
+        model: F1-HuangBanQianMo.pth
+        status: pending
+  - order: 7
+    id: macular-hole
+    abbr: MH
+    name: 全层黄斑裂孔
+    dir: G-QuanCengHuangBanLieKong
+    checks:
+      - abbr: MH
+        id: macular-hole
+        name: 全层黄斑裂孔
+        dir: G-QuanCengHuangBanLieKong/G1-QuanCengHuangBanLieKong
+        model: G1-QuanCengHuangBanLieKong.pth
+        status: pending
+  - order: 8
+    id: rvo
+    abbr: RVO
+    name: 视网膜静脉阻塞
+    dir: H-ShiWangMoJingMaiZuSai
+    checks:
+      - abbr: 08-1
+        id: crvo
+        name: 视网膜中央静脉阻塞（CRVO）
+        dir: H-ShiWangMoJingMaiZuSai/H1-ShiWangMoZhongYangJingMaiZuSai
+        model: H1-ShiWangMoZhongYangJingMaiZuSai.pth
+        status: pending
+      - abbr: 08-2
+        id: brvo
+        name: 视网膜分支静脉阻塞（BRVO）
+        dir: H-ShiWangMoJingMaiZuSai/H2-ShiWangMoFenZhiJingMaiZuSai
+        model: H2-ShiWangMoFenZhiJingMaiZuSai.pth
+        status: pending
+      - abbr: 08-3
+        id: hrvo
+        name: 半侧视网膜静脉阻塞
+        dir: H-ShiWangMoJingMaiZuSai/H3-BanCeShiWangMoJingMaiZuSai
+        model: H3-BanCeShiWangMoJingMaiZuSai.pth
+        status: pending
+  - order: 9
+    id: rao
+    abbr: RAO
+    name: 视网膜动脉阻塞
+    dir: I-ShiWangMoDongMaiZuSai
+    checks:
+      - abbr: 09-1
+        id: crao
+        name: 视网膜中央动脉阻塞（CRAO）
+        dir: I-ShiWangMoDongMaiZuSai/I1-ShiWangMoZhongYangDongMaiZuSai
+        model: I1-ShiWangMoZhongYangDongMaiZuSai.pth
+        status: pending
+      - abbr: 09-2
+        id: brao
+        name: 视网膜分支动脉阻塞（BRAO）
+        dir: I-ShiWangMoDongMaiZuSai/I2-ShiWangMoFenZhiDongMaiZuSai
+        model: I2-ShiWangMoFenZhiDongMaiZuSai.pth
+        status: pending
+      - abbr: 09-3
+        id: retinal-aneurysm
+        name: 视网膜动脉瘤
+        dir: I-ShiWangMoDongMaiZuSai/I3-ShiWangMoDongMaiLiu
+        model: I3-ShiWangMoDongMaiLiu.pth
+        status: pending
+  - order: 10
+    id: hypertensive
+    abbr: HTN
+    name: 高血压性视网膜病变
+    dir: J-GaoXueYaXingShiWangMoBingBian
+    checks:
+      - abbr: 10-1
+        id: hypertensive-retinopathy
+        name: 高血压性视网膜病变
+        dir: J-GaoXueYaXingShiWangMoBingBian/J1-GaoXueYaXingShiWangMoBingBian
+        model: J1-GaoXueYaXingShiWangMoBingBian.pth
+        status: pending
+      - abbr: 10-2
+        id: malignant-hypertensive
+        name: 恶性高血压性视网膜病变
+        dir: J-GaoXueYaXingShiWangMoBingBian/J2-EXingGaoXueYaXingShiWangMoBingBian
+        model: J2-EXingGaoXueYaXingShiWangMoBingBian.pth
+        status: pending
+  - order: 11
+    id: myopia
+    abbr: PM
+    name: 病理性近视与周边视网膜病变
+    dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian
+    checks:
+      - abbr: 11-1
+        id: pathological-myopia
+        name: 病理性近视
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K1-BingLiXingJinShi
+        model: K1-BingLiXingJinShi.pth
+        status: pending
+      - abbr: 11-2
+        id: myopic-maculopathy
+        name: 近视性黄斑病变
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K2-JinShiXingHuangBanBingBian
+        model: K2-JinShiXingHuangBanBingBian.pth
+        status: pending
+      - abbr: 11-3
+        id: lattice-degeneration
+        name: 视网膜格子样变性
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K3-ShiWangMoGeZiYangBianXing
+        model: K3-ShiWangMoGeZiYangBianXing.pth
+        status: pending
+      - abbr: 11-4
+        id: snail-track
+        name: 蜗牛迹样变性
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K4-WoNiuJiYangBianXing
+        model: K4-WoNiuJiYangBianXing.pth
+        status: pending
+      - abbr: 11-5
+        id: paving-stone
+        name: 铺路石样变性
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K5-PuLuShiYangBianXing
+        model: K5-PuLuShiYangBianXing.pth
+        status: pending
+      - abbr: 11-6
+        id: peripheral-degeneration
+        name: 视网膜周边变性
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K6-ShiWangMoZhouBianBianXing
+        model: K6-ShiWangMoZhouBianBianXing.pth
+        status: pending
+      - abbr: 11-7
+        id: retinal-tear
+        name: 视网膜裂孔
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K7-ShiWangMoLieKong
+        model: K7-ShiWangMoLieKong.pth
+        status: pending
+      - abbr: 11-8
+        id: retinal-fissure
+        name: 视网膜裂隙
+        dir: K-BingLiXingJinShiYuZhouBianShiWangMoBingBian/K8-ShiWangMoLieXi
+        model: K8-ShiWangMoLieXi.pth
+        status: pending
+  - order: 12
+    id: retinal-detachment
+    abbr: RD
+    name: 视网膜脱离
+    dir: L-ShiWangMoTuoLi
+    checks:
+      - abbr: 12-1
+        id: rhegmatogenous
+        name: 孔源性视网膜脱离
+        dir: L-ShiWangMoTuoLi/L1-KongYuanXingShiWangMoTuoLi
+        model: L1-KongYuanXingShiWangMoTuoLi.pth
+        status: pending
+      - abbr: 12-2
+        id: tractional
+        name: 牵拉性视网膜脱离
+        dir: L-ShiWangMoTuoLi/L2-QianLaXingShiWangMoTuoLi
+        model: L2-QianLaXingShiWangMoTuoLi.pth
+        status: pending
+      - abbr: 12-3
+        id: exudative
+        name: 渗出性视网膜脱离
+        dir: L-ShiWangMoTuoLi/L3-ShenChuXingShiWangMoTuoLi
+        model: L3-ShenChuXingShiWangMoTuoLi.pth
+        status: pending
+  - order: 13
+    id: retinal-dystrophy
+    abbr: RP
+    name: 视网膜色素变性相关表型
+    dir: M-ShiWangMoSeSuBianXingXiangGuanBiaoXing
+    checks:
+      - abbr: 13-1
+        id: rp
+        name: 视网膜色素变性（RP）
+        dir: M-ShiWangMoSeSuBianXingXiangGuanBiaoXing/M1-ShiWangMoSeSuBianXing
+        model: M1-ShiWangMoSeSuBianXing.pth
+        status: pending
+      - abbr: 13-2
+        id: bietti
+        name: Bietti 结晶样视网膜营养不良
+        dir: M-ShiWangMoSeSuBianXingXiangGuanBiaoXing/M2-BiettiJieJingYangShiWangMoYingYangBuLiang
+        model: M2-BiettiJieJingYangShiWangMoYingYangBuLiang.pth
+        status: pending
+  - order: 14
+    id: optic-disc-dysplasia
+    abbr: ODD
+    name: 视盘发育异常
+    dir: N-ShiPanFaYuYiChang
+    checks:
+      - abbr: 14-1
+        id: optic-nerve-hypoplasia
+        name: 视神经发育不良
+        dir: N-ShiPanFaYuYiChang/N1-ShiShenJingFaYuBuLiang
+        model: N1-ShiShenJingFaYuBuLiang.pth
+        status: pending
+      - abbr: 14-2
+        id: optic-disc-coloboma
+        name: 视盘缺损
+        dir: N-ShiPanFaYuYiChang/N2-ShiPanQueSun
+        model: N2-ShiPanQueSun.pth
+        status: pending
+      - abbr: 14-3
+        id: optic-pit
+        name: 视盘小凹
+        dir: N-ShiPanFaYuYiChang/N3-ShiPanXiaoAo
+        model: N3-ShiPanXiaoAo.pth
+        status: pending
+      - abbr: 14-4
+        id: disc-dysplasia
+        name: 视盘发育异常
+        dir: N-ShiPanFaYuYiChang/N4-ShiPanFaYuYiChang
+        model: N4-ShiPanFaYuYiChang.pth
+        status: pending
+  - order: 15
+    id: choroidal-tumors
+    abbr: CHT
+    name: 脉络膜病变与眼内肿瘤
+    dir: O-MaiLuoMoBingBianYuYanNeiZhongLiu
+    checks:
+      - abbr: 15-1
+        id: choroidal-nevus
+        name: 脉络膜痣
+        dir: O-MaiLuoMoBingBianYuYanNeiZhongLiu/O1-MaiLuoMoZhi
+        model: O1-MaiLuoMoZhi.pth
+        status: pending
+      - abbr: 15-2
+        id: choroidal-osteoma
+        name: 脉络膜骨瘤
+        dir: O-MaiLuoMoBingBianYuYanNeiZhongLiu/O2-MaiLuoMoGuLiu
+        model: O2-MaiLuoMoGuLiu.pth
+        status: pending
+      - abbr: 15-3
+        id: retinoblastoma
+        name: 视网膜母细胞瘤
+        dir: O-MaiLuoMoBingBianYuYanNeiZhongLiu/O3-ShiWangMoMuXiBaoLiu
+        model: O3-ShiWangMoMuXiBaoLiu.pth
+        status: pending
+  - order: 16
+    id: congenital-fundus
+    abbr: CFD
+    name: 先天性眼底发育异常
+    dir: P-XianTianXingYanDiFaYuYiChang
+    checks:
+      - abbr: 16-1
+        id: fundus-coloboma
+        name: 眼底缺损
+        dir: P-XianTianXingYanDiFaYuYiChang/P1-YanDiQueSun
+        model: P1-YanDiQueSun.pth
+        status: pending
+      - abbr: 16-2
+        id: morning-glory
+        name: 牵牛花综合征
+        dir: P-XianTianXingYanDiFaYuYiChang/P2-QianNiuHuaZongHeZheng
+        model: P2-QianNiuHuaZongHeZheng.pth
+        status: pending
+      - abbr: 16-3
+        id: congenital-vascular
+        name: 先天性视网膜血管异常
+        dir: P-XianTianXingYanDiFaYuYiChang/P3-XianTianXingShiWangMoXueGuanYiChang
+        model: P3-XianTianXingShiWangMoXueGuanYiChang.pth
+        status: pending
+  - order: 17
+    id: vitreous
+    abbr: VD
+    name: 玻璃体疾病
+    dir: Q-BoLiTiJiBing
+    checks:
+      - abbr: 17-1
+        id: vitreous-hemorrhage
+        name: 玻璃体出血
+        dir: Q-BoLiTiJiBing/Q1-BoLiTiChuXue
+        model: Q1-BoLiTiChuXue.pth
+        status: pending

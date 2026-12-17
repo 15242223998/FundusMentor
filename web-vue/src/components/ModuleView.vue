@@ -10,7 +10,7 @@
           返回工作台
         </button>
 
-        <span class="mv-icon" :class="module.kind === 'placeholder' ? 'kind-placeholder' : 'kind-' + module.kind + ' mod-' + module.id">
+        <span class="mv-icon" :class="module.kind === 'all' ? 'kind-all' : 'mod-' + module.id">
           {{ module.abbr }}
         </span>
 
@@ -19,17 +19,48 @@
             <h1>{{ module.name }}</h1>
             <span class="mv-no">NO.{{ pad(module.no) }}</span>
           </div>
-          <p class="mv-meta">
-            {{ module.category }} · {{ module.kindText }}<template v-if="module.en"> · {{ module.en }}</template>
-          </p>
+          <p class="mv-meta">{{ metaLine }}</p>
         </div>
 
-        <span class="pill" :class="module.status">
-          <i />{{ statusLabel }}
+        <span class="pill ready">
+          <i />{{ pillText }}
         </span>
       </div>
 
-      <!-- 已接入 / 全部检查：标准工作区 -->
+      <!-- 模块内细分检查项目（仅可细分模块显示） -->
+      <div v-if="module.group" class="scope-bar">
+        <span class="scope-label">检查项目</span>
+        <div class="scope-tabs" role="tablist" aria-label="检查项目">
+          <button
+            type="button"
+            class="scope-tab"
+            :class="{ active: scope === 'all' }"
+            role="tab"
+            :aria-selected="scope === 'all'"
+            :disabled="busy"
+            @click="setScope('all')"
+          >
+            <b>本模块全部检查</b>
+            <em class="tnum">{{ module.checks.length }}</em>
+          </button>
+          <button
+            v-for="(c, i) in module.checks"
+            :key="c.id"
+            type="button"
+            class="scope-tab"
+            :class="{ active: scope === c.id }"
+            role="tab"
+            :aria-selected="scope === c.id"
+            :disabled="busy"
+            @click="setScope(c.id)"
+          >
+            <i class="tnum">{{ pad(i + 1) }}</i>
+            {{ c.name }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 标准工作区 -->
       <div v-if="module.kind !== 'placeholder'" class="panes">
         <aside class="col-left">
           <UploadPanel
@@ -49,14 +80,15 @@
 
         <section class="col-right">
           <FullCheckPanel
-            v-if="module.kind === 'all'"
+            v-if="viewKind === 'all' || viewKind === 'moduleAll'"
+            :scope="fullScope"
             :task="currentTask"
             :busy="busy"
             :error="errorMsg"
           />
           <SingleResult
             v-else
-            :module="module"
+            :module="singleModule"
             :task="currentTask"
             :busy="busy"
             :error="errorMsg"
@@ -64,7 +96,7 @@
         </section>
       </div>
 
-      <!-- 待定占位模块：只展示模块信息，不开放上传 -->
+      <!-- 待定占位模块：兜底保留，当前 17 个模块均已定义 -->
       <div v-else class="panes">
         <aside class="col-left">
           <div class="card">
@@ -123,7 +155,7 @@ import HistoryList from './HistoryList.vue'
 import SingleResult from './SingleResult.vue'
 import FullCheckPanel from './FullCheckPanel.vue'
 import { getModule } from '../modules'
-import { listRecords, pollTask, submitAll, submitSingle } from '../api/client'
+import { listRecords, pollTask, submitAll, submitModuleAll, submitSingle } from '../api'
 
 const props = defineProps({
   moduleId: { type: String, required: true }
@@ -137,15 +169,69 @@ const errorMsg = ref('') // 推理/服务级错误，显示在结果区
 const rejectMsg = ref('') // 影像校验未通过，显示在上传区
 const currentTask = ref(null)
 const history = ref([])
+// 检查项目：'all' = 本模块全部检查（仅可细分模块）；其余为细分项 id
+const scope = ref(module.value.group ? 'all' : '')
 let abortCtrl = null
 
-const statusLabel = computed(() => (module.value.status === 'ready' ? '已接入' : '待定'))
+const metaLine = computed(() => {
+  const m = module.value
+  if (m.kind === 'all') return `${m.category} · ${m.kindText} · ${m.en}`
+  const parts = [m.spec || (m.group ? '含细分亚型' : m.children.length ? '含细分项' : '独立分类')]
+  if (m.group) parts.push(`${m.checks.length} 项细分`)
+  else if (m.checks[0] && m.checks[0].name !== m.name) parts.push(`检查项：${m.checks[0].name}`)
+  if (m.en) parts.push(m.en)
+  return parts.join(' · ')
+})
+
+const pillText = computed(() => {
+  const m = module.value
+  if (m.kind === 'all') return '综合筛查'
+  return m.group ? `${m.checks.length} 个细分项` : '单项检查'
+})
+
+/** 当前处于单项检查时的检查项 */
+const activeCheck = computed(() => {
+  const m = module.value
+  if (!m || !m.checks || !m.checks.length) return null
+  if (m.group && scope.value !== 'all') return m.checks.find((c) => c.id === scope.value) || m.checks[0]
+  return m.checks[0]
+})
+
+/** 下一次提交将产生的任务类型 */
+const nextKind = computed(() => {
+  const m = module.value
+  if (m.kind === 'all') return 'all'
+  if (m.group && scope.value === 'all') return 'moduleAll'
+  return 'single'
+})
+
+/** 结果区展示类型：以当前任务为准，无任务时以下一次提交的类型为准 */
+const viewKind = computed(() => (currentTask.value ? currentTask.value.kind : nextKind.value))
+
+/** 单项结果展示对象：细分项时用细分项名称与编号 */
+const singleModule = computed(() => {
+  const m = module.value
+  const t = currentTask.value
+  if (t && t.kind === 'single') {
+    return { id: m.id, name: t.itemName || m.name, abbr: t.itemAbbr || m.abbr, status: 'ready' }
+  }
+  const leaf = activeCheck.value
+  return { id: m.id, name: leaf ? leaf.name : m.name, abbr: leaf ? leaf.abbr : m.abbr, status: 'ready' }
+})
+
+const fullScope = computed(() => {
+  if (module.value.kind === 'all') return { kind: 'all', title: '全部检查' }
+  return { kind: 'module', title: module.value.name, count: module.value.checks.length }
+})
 
 const uploadNote = computed(() => {
-  if (module.value.kind === 'all') {
-    return '演示模式：依次分析已接入病症模块，待定模块暂不纳入；结果由前端模拟生成'
+  const m = module.value
+  if (m.kind === 'all') return '演示模式：依次分析全部检查模块，结果由前端模拟生成'
+  if (nextKind.value === 'moduleAll') {
+    return `演示模式：依次分析本模块 ${m.checks.length} 个细分项并汇总，结果由前端模拟生成`
   }
-  return '演示模式：当前结果由前端模拟生成，尚未调用真实模型'
+  const leaf = activeCheck.value
+  return `演示模式：仅分析「${leaf ? leaf.name : m.name}」单项，结果由前端模拟生成`
 })
 
 const historyRows = computed(() =>
@@ -155,16 +241,19 @@ const historyRows = computed(() =>
     let tip = t.fileName
 
     if (t.status === 'success') {
-      if (t.kind === 'all') {
+      if (t.kind === 'all' || t.kind === 'moduleAll') {
         const n = t.result.suspiciousCount
         text = n ? `可疑${n}项` : '未见异常'
         tone = n ? (t.result.summaryTone || 'g3') : 'g0'
-        tip = `${t.fileName}\n可疑 ${n} 项 · 已分析 ${t.result.analyzedCount} 项`
+        tip =
+          t.kind === 'all'
+            ? `${t.fileName}\n可疑 ${n} 项 · 已分析 ${t.result.analyzedCount} 项`
+            : `${t.fileName}\n本模块 ${t.result.analyzedCount} 个细分项 · 可疑 ${n} 项`
       } else {
         const v = t.result.verdict
         text = v.chip
         tone = v.tone
-        tip = `${t.fileName}\n${module.value.name}：${v.title}`
+        tip = `${t.fileName}\n${t.itemName || module.value.name}：${v.title}`
       }
     } else if (t.status === 'failed') {
       text = '×'
@@ -190,9 +279,10 @@ const statusText = computed(() => {
   if (module.value.kind === 'placeholder') return '待定模块：病症与模型尚未确定'
   if (rejectMsg.value) return '影像校验未通过，请更换图片'
   if (busy.value) {
-    return module.value.kind === 'all'
-      ? '正在依次分析各项病症…'
-      : `正在分析影像（${module.value.name}）…`
+    const k = nextKind.value
+    if (k === 'all') return '正在依次分析全部检查模块…'
+    if (k === 'moduleAll') return `正在依次分析「${module.value.name}」各细分项…`
+    return `正在分析影像（${singleModule.value.name}）…`
   }
   const t = currentTask.value
   if (t && t.status === 'success') {
@@ -200,8 +290,12 @@ const statusText = computed(() => {
       const n = t.result.suspiciousCount
       return n ? `分析完成：发现 ${n} 项可疑病症` : '分析完成：未见可疑病症'
     }
+    if (t.kind === 'moduleAll') {
+      const n = t.result.suspiciousCount
+      return n ? `分析完成：本模块发现 ${n} 项可疑` : '分析完成：本模块未见可疑'
+    }
     const r = t.result
-    return `分析完成：${module.value.name} · ${r.verdict.chip}`
+    return `分析完成：${singleModule.value.name} · ${r.verdict.chip}`
   }
   if (errorMsg.value) return '分析失败，详见右侧提示'
   return '就绪 · 请上传眼底影像或从左侧选择记录'
@@ -215,6 +309,14 @@ watch(
 
 async function refreshHistory() {
   history.value = listRecords(module.value.id)
+}
+
+function setScope(id) {
+  if (busy.value || scope.value === id) return
+  scope.value = id
+  currentTask.value = null
+  errorMsg.value = ''
+  rejectMsg.value = ''
 }
 
 function onPick() {
@@ -233,10 +335,15 @@ async function handleSubmit(file) {
   abortCtrl = ctrl
 
   try {
-    const taskId =
-      module.value.kind === 'all'
-        ? await submitAll(file)
-        : await submitSingle(module.value.id, file)
+    const m = module.value
+    let taskId
+    if (m.kind === 'all') {
+      taskId = await submitAll(file)
+    } else if (m.group && scope.value === 'all') {
+      taskId = await submitModuleAll(m.id, file)
+    } else {
+      taskId = await submitSingle(m.id, file, activeCheck.value ? activeCheck.value.id : '')
+    }
 
     if (ctrl.signal.aborted) return
 
@@ -266,9 +373,15 @@ async function handleSubmit(file) {
 
 function handleSelect(row) {
   if (busy.value) return
-  currentTask.value = row.raw
+  const t = row.raw
+  currentTask.value = t
   errorMsg.value = ''
   rejectMsg.value = ''
+  // 让「检查项目」与选中的记录保持一致
+  if (module.value.group) {
+    if (t.kind === 'moduleAll') scope.value = 'all'
+    else if (t.kind === 'single' && t.itemId) scope.value = t.itemId
+  }
 }
 
 function pad(n) {
@@ -306,7 +419,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 2px 6px;
+  padding: 2px 2px 4px;
 }
 
 .back-btn {
@@ -342,7 +455,7 @@ onBeforeUnmount(() => {
   place-items: center;
   color: #fff;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.3px;
   background: var(--brand);
@@ -354,10 +467,6 @@ onBeforeUnmount(() => {
 
 .mv-icon.mod-glaucoma {
   background: #5b7d6d;
-}
-
-.mv-icon.kind-placeholder {
-  background: #9aa19b;
 }
 
 .mv-title {
@@ -403,6 +512,92 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 
+/* ---------- 模块内细分检查项目 ---------- */
+.scope-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+  min-width: 0;
+}
+
+.scope-label {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--faint);
+}
+
+.scope-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.scope-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--sub);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.scope-tab:hover:not(:disabled):not(.active) {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.scope-tab.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-weight: 700;
+}
+
+.scope-tab:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.scope-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.scope-tab i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+}
+
+.scope-tab.active i {
+  color: var(--brand-dark);
+}
+
+.scope-tab em {
+  font-style: normal;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(47, 93, 138, 0.12);
+  color: inherit;
+}
+
 /* ---------- 左右分栏 ---------- */
 .panes {
   flex: 1;
@@ -428,7 +623,7 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 
-/* ---------- 占位模块 ---------- */
+/* ---------- 占位模块（兜底） ---------- */
 .ph-note {
   margin: 10px 0 0;
   padding: 8px 10px;

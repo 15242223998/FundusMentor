@@ -12,7 +12,8 @@
 ```
 FundusMentor-桌面版/   桌面程序产物（win-unpacked/FundusMentor.exe，双击即用）
 backend-go/            Go 后端（internal/infer 策略层、task 内存任务表、storage 落盘、api 路由）
-infer-local-script/    infer.py 推理脚本 + check_fundus.py 图像校验 + best.pth 权重（321MB，不纳入版本管理）
+infer-local-script/    infer.py 推理脚本 + check_fundus.py 图像校验（不存放权重）
+pth/                   病种模型目录：<字母>-<模块拼音>/<字母序号>-<细分项拼音>/<同名>.pth（清单 manifest.yaml，说明 README.md）
 web-vue/               Vue3 前端（上传 / 轮询 / 原图+热力图并排 / 概率条 / 会话任务列表）
 desktop/               Electron 外壳（main.js + 打包配置 + 图标）
 storage/upload|heatmap 运行期图片产物
@@ -47,7 +48,7 @@ cd web-vue && npm install && npm run dev     # http://localhost:5173
 "C:\Users\Administrator\AppData\Local\Programs\Python\Python310\python.exe" -m pip install -i https://mirrors.aliyun.com/pypi/simple -r infer-local-script/requirements.txt
 
 # 不需要 torch 也能验证“脚本结构与权重是否匹配”
-python scripts/verify_structure.py infer-local-script/best.pth
+python scripts/verify_structure.py pth/A-TangNiaoBingShiWangMoBingBian/A1-TangNiaoBingShiWangMoBingBian/A1-TangNiaoBingShiWangMoBingBian.pth
 ```
 
 Windows 也可直接双击 `scripts/run-backend.bat`、`scripts/run-web.bat`。

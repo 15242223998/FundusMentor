@@ -99,7 +99,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { heatmapUrl, uploadUrl } from '../api/client'
+import { heatmapUrl, uploadUrl } from '../api'
 
 const props = defineProps({
   task: { type: Object, default: null },

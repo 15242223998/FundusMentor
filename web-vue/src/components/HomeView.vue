@@ -18,9 +18,9 @@
               </svg>
             </button>
             <span class="hero-meta">
-              已接入 <b>{{ READY_COUNT }}</b> 项病症
+              共 <b>{{ TOTAL_COUNT }}</b> 个检查模块
               <i />
-              <b>{{ PENDING_COUNT }}</b> 项待接入
+              含 <b>{{ SUBTYPE_COUNT }}</b> 个细分检查项
             </span>
           </div>
         </div>
@@ -56,7 +56,7 @@
       <div class="sec-bar">
         <div class="sec-head">
           <h2>单病种检查</h2>
-          <p>选择对应病症模块，上传眼底影像后单独分析</p>
+          <p>选择病症模块，进入后可对细分项单独检查，或对整模块进行全部检查</p>
         </div>
         <div class="filters" role="tablist" aria-label="模块筛选">
           <button
@@ -84,21 +84,21 @@
           @click="$emit('open', m.id)"
         >
           <span class="mc-top">
-            <span class="mc-icon" :class="m.status === 'ready' ? 'tone-' + m.id : 'tone-pending'">{{ m.abbr }}</span>
-            <span class="mc-status" :class="m.status">
-              <i />{{ m.status === 'ready' ? '已接入' : '待接入' }}
+            <span class="mc-icon" :class="'tone-' + m.id">{{ m.abbr }}</span>
+            <span class="mc-status ready">
+              <i />{{ m.group ? '可细分' : '单一检查' }}
             </span>
           </span>
 
           <span class="mc-body">
             <span class="mc-no">NO.{{ pad(m.no) }}</span>
             <span class="mc-name">{{ m.name }}</span>
-            <span class="mc-en">{{ m.en || (m.status === 'ready' ? '' : '病症名称与检测模型待定义') }}</span>
+            <span class="mc-en">{{ m.en }}</span>
           </span>
 
           <span class="mc-foot">
-            <span class="mc-tag">{{ m.category }}</span>
-            <span class="mc-kind">{{ m.kindText }}</span>
+            <span class="mc-tag">{{ m.spec || (m.group ? '含细分亚型' : m.children.length ? '含细分项' : '独立分类') }}</span>
+            <span class="mc-kind">{{ m.group ? m.checks.length + ' 个细分项' : '单项检查' }}</span>
             <span class="mc-arrow">→</span>
           </span>
         </button>
@@ -109,7 +109,15 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { ALL_ID, DISEASE_MODULES, PENDING_COUNT, READY_COUNT, getModule } from '../modules'
+import {
+  ALL_ID,
+  DISEASE_MODULES,
+  GROUP_COUNT,
+  STANDALONE_COUNT,
+  SUBTYPE_COUNT,
+  TOTAL_COUNT,
+  getModule
+} from '../modules'
 
 defineEmits(['open'])
 
@@ -117,14 +125,14 @@ const ALL = getModule(ALL_ID)
 const filter = ref('all')
 
 const filters = [
-  { key: 'all', label: '全部', count: DISEASE_MODULES.length },
-  { key: 'ready', label: '已接入', count: READY_COUNT },
-  { key: 'pending', label: '待接入', count: PENDING_COUNT }
+  { key: 'all', label: '全部', count: TOTAL_COUNT },
+  { key: 'group', label: '可细分', count: GROUP_COUNT },
+  { key: 'single', label: '独立分类', count: STANDALONE_COUNT }
 ]
 
 const shownModules = computed(() => {
-  if (filter.value === 'ready') return DISEASE_MODULES.filter((m) => m.status === 'ready')
-  if (filter.value === 'pending') return DISEASE_MODULES.filter((m) => m.status !== 'ready')
+  if (filter.value === 'group') return DISEASE_MODULES.filter((m) => m.group)
+  if (filter.value === 'single') return DISEASE_MODULES.filter((m) => !m.group)
   return DISEASE_MODULES
 })
 
